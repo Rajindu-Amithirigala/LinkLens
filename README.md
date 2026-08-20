@@ -1,6 +1,6 @@
 # Malicious URL Detection
 
-A machine learning system that classifies URLs into four categories — **phishing**, **benign**, **defacement**, and **malware** — using hand-engineered lexical features extracted from raw URL strings and an ensemble of three classifiers.
+A machine learning system that classifies URLs into four categories **phishing**, **benign**, **defacement**, and **malware** using hand-engineered lexical features extracted from raw URL strings and an ensemble of three classifiers.
 
 ---
 
