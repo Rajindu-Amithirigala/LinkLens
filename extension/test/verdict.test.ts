@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { checkUrl, type Verdict } from "../src/verdict.ts";
 
@@ -18,6 +19,22 @@ const cases: [string | undefined, Verdict][] = [
   [undefined, "unsupported"],
 ];
 
+test("reasons name the brand and the real website", () => {
+  assert.match(checkUrl("https://faceb00k.com/").reasons[0], /“faceb00k\.com”.*“facebook”/);
+  const [reason] = checkUrl("http://hnb.lk.account-update.info/signin.php").reasons;
+  assert.match(reason, /“hnb”.*“account-update\.info”/);
+});
+
+test("every warning has one to three reasons, and nothing else has any", () => {
+  const parity = JSON.parse(readFileSync(new URL("./parity.json", import.meta.url), "utf8"));
+  for (const { url } of parity) {
+    const { verdict, reasons } = checkUrl(url.replace(/^(?!https?:)/i, "http://"));
+    const isWarning = verdict === "suspicious" || verdict === "careful";
+    assert.ok(isWarning ? reasons.length >= 1 && reasons.length <= 3 : reasons.length === 0, url);
+    assert.equal(new Set(reasons).size, reasons.length, url);
+  }
+});
+
 for (const [url, expected] of cases) {
-  test(`${url} is ${expected}`, () => assert.equal(checkUrl(url), expected));
+  test(`${url} is ${expected}`, () => assert.equal(checkUrl(url).verdict, expected));
 }

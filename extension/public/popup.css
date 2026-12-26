@@ -37,6 +37,16 @@ h1 {
   line-height: 1.25;
 }
 
+ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+ul:empty { display: none; }
+
+li + li { margin-top: 6px; }
+
 footer {
   padding: 10px 16px;
   border-top: 1px solid var(--line);

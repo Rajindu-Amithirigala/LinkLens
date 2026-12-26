@@ -3,11 +3,11 @@ import { checkUrl, type Verdict } from "./verdict.ts";
 const messages: Record<Verdict, { title: string; advice: string }> = {
   suspicious: {
     title: "Suspicious",
-    advice: "This address looks like ones used in scams. Don’t enter passwords or card details here.",
+    advice: "Don’t enter passwords or card details here.",
   },
   careful: {
     title: "Be careful",
-    advice: "Something about this address is unusual. Make sure it’s the site you meant to visit.",
+    advice: "Make sure it’s the site you meant to visit.",
   },
   "no-warning": {
     title: "No warning signs found",
@@ -23,10 +23,17 @@ const element = (id: string) => document.getElementById(id)!;
 
 async function main() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const verdict = checkUrl(tab?.url);
+  const { verdict, reasons } = checkUrl(tab?.url);
   document.body.dataset.verdict = verdict;
   element("title").textContent = messages[verdict].title;
   element("advice").textContent = messages[verdict].advice;
+  element("reasons").replaceChildren(
+    ...reasons.map((reason) => {
+      const item = document.createElement("li");
+      item.textContent = reason;
+      return item;
+    }),
+  );
   element("host").textContent = verdict === "unsupported" ? "" : new URL(tab.url!).hostname;
 }
 

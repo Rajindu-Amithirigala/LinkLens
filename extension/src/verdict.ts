@@ -1,8 +1,16 @@
 import { cleanUrl, isIp, splitUrl } from "./features.ts";
+import { modelReasons, noSingleReason, warningSigns } from "./reasons.ts";
 import { scoreUrl } from "./score.ts";
 
 export type Verdict = "suspicious" | "careful" | "no-warning" | "unsupported";
 
+export interface Result {
+  verdict: Verdict;
+  /** Up to three, most important first. Never empty for a warning. */
+  reasons: string[];
+}
+
+const maxReasons = 3;
 const privateIp = /^(0|10|127|192\.168|169\.254|172\.(1[6-9]|2[0-9]|3[01]))\./;
 
 /** Pages on the user's own computer or network, such as a router's settings page. */
@@ -13,11 +21,14 @@ function isLocal(host: string): boolean {
 }
 
 /** Judge an address as Chrome reports it. Only public http(s) pages can be checked. */
-export function checkUrl(url: string | undefined): Verdict {
-  if (!url || !/^https?:\/\//i.test(url)) return "unsupported";
-  if (isLocal(splitUrl(cleanUrl(url)).host)) return "unsupported";
+export function checkUrl(url: string | undefined): Result {
+  if (!url || !/^https?:\/\//i.test(url)) return { verdict: "unsupported", reasons: [] };
+  if (isLocal(splitUrl(cleanUrl(url)).host)) return { verdict: "unsupported", reasons: [] };
   const { flagged, features } = scoreUrl(url);
-  if (flagged) return "suspicious";
-  const hasWarningSign = features.typosquat_score > 0 || features.brand_copying === 1 || features.has_ip === 1;
-  return hasWarningSign ? "careful" : "no-warning";
+  const signs = warningSigns(url);
+  if (flagged) {
+    const reasons = [...signs, ...modelReasons(url, features)].slice(0, maxReasons);
+    return { verdict: "suspicious", reasons: reasons.length ? reasons : [noSingleReason] };
+  }
+  return { verdict: signs.length ? "careful" : "no-warning", reasons: signs.slice(0, maxReasons) };
 }

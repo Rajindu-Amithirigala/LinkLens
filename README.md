@@ -122,6 +122,8 @@ npm run build
 | Be careful | The score is lower, but the address imitates a known brand or is a raw IP address |
 | No warning signs found | Neither applies. This does not mean the page is safe |
 
+Each warning gives up to three reasons. Brand imitation and raw IP addresses come first. The others are shown only if putting that part of the address back to a usual value lowers the model's score. If no single part stands out, the popup says so.
+
 The extension can read only the tab you click it on. It sends nothing over the network and stores no history.
 
 ---
