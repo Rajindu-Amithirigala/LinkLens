@@ -7,9 +7,23 @@
     <script type="module" src="popup.js"></script>
   </head>
   <body>
+    <header>
+      <img src="icons/48.png" alt="" width="24" height="24" />
+      Phishing checker
+    </header>
     <main role="status">
-      <p id="host"></p>
-      <h1 id="title">Checking…</h1>
+      <div class="verdict">
+        <svg class="badge" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="for-suspicious" d="M7 7l10 10M17 7L7 17" />
+          <path class="for-careful" d="M12 6v7.5M12 17.5v.1" />
+          <path class="for-no-warning" d="M6.5 12.5l3.5 3.5 7.5-8" />
+          <path class="for-unsupported" d="M7 12h10" />
+        </svg>
+        <div>
+          <h1 id="title">Checking…</h1>
+          <p id="host"></p>
+        </div>
+      </div>
       <ul id="reasons"></ul>
       <p id="advice"></p>
     </main>

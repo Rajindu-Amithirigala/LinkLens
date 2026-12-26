@@ -1,5 +1,5 @@
 // Plain-language reasons for a warning.
-import { cleanUrl, copiedBrand, extractFeatures, isIp, registeredDomain, splitUrl, typosquat } from "./features.ts";
+import { cleanUrl, copiedBrand, extractFeatures, freeHost, isIp, registeredDomain, splitUrl, typosquat } from "./features.ts";
 import { marginFor } from "./score.ts";
 
 type Features = Record<string, number>;
@@ -111,20 +111,28 @@ const modelReasonList: ModelReason[] = [
     },
   },
   {
-    usual: zero("host_hyphens", "hyphen_count"),
+    usual: zero("host_hyphens", "hyphen_count", "name_hyphens"),
     describe: (_, features) =>
       features.host_hyphens >= 2 ? "The website name is several words joined with hyphens." : undefined,
   },
   {
-    usual: zero("digit_ratio"),
+    usual: zero("digit_ratio", "name_digits", "mixed_words"),
     describe: (_, features) =>
       !features.has_ip && features.digit_ratio >= 0.2 ? "The website name has an unusual amount of numbers in it." : undefined,
   },
   {
-    usual: { vowel_ratio: 0.4 },
+    usual: zero("free_hosting"),
+    describe(url) {
+      const service = freeHost(splitUrl(cleanUrl(url)).host);
+      return service && `It’s on ${quote(service)}, a service where anyone can put up a page.`;
+    },
+  },
+  {
+    usual: { vowel_ratio: 0.4, letter_commonness: 0.084, longest_consonants: 2, mixed_words: 0, name_digits: 0 },
     describe: (_, features) =>
-      features.name_length >= 6 && features.vowel_ratio <= 0.17
-        ? "The website name has very few vowels, like a made-up name."
+      features.name_length >= 6 &&
+      (features.vowel_ratio <= 0.17 || features.letter_commonness < 0.055 || features.mixed_words >= 2)
+        ? "The website name looks randomly made up."
         : undefined,
   },
   {

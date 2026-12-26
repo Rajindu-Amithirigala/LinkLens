@@ -16,9 +16,11 @@ from xgboost import XGBClassifier
 from dataset import ROOT, bucket, feature_matrix, load_splits
 
 FOLDS = 5
-EVERYDAY_WEIGHT = 20          # ~1,000 everyday addresses against ~500,000 others
-MAX_FALSE_ALARMS = 0.01       # on ordinary dataset addresses
-MAX_EVERYDAY_ALARMS = 0.005   # on everyday addresses; the target is 3 in 300
+VALIDATE_FROM = "2026-11-20"
+# Small but important sources count for more, as the 2021 dataset has ~480,000 rows.
+WEIGHTS = {"kaggle": 1, "everyday": 20, "recent": 5, "top_sites": 2, "hosted": 20, "account_pages": 5}
+# Highest share of ordinary addresses that may be flagged, by source.
+MAX_FALSE_ALARMS = {"kaggle": 0.01, "everyday": 0.005, "top_sites": 0.01, "hosted": 0.03, "account_pages": 0.03}
 
 
 def make_model():
@@ -28,22 +30,21 @@ def make_model():
     )
 
 
-def pick_threshold(scores, harmful, everyday):
-    """Lowest cut-off that respects both false alarm limits."""
+def pick_threshold(scores, harmful, source):
+    """Lowest cut-off that respects every false alarm limit."""
     return float(max(
-        np.quantile(scores[~harmful & ~everyday], 1 - MAX_FALSE_ALARMS, method="higher"),
-        np.quantile(scores[everyday], 1 - MAX_EVERYDAY_ALARMS, method="higher"),
+        np.quantile(scores[~harmful & (source == name)], 1 - limit, method="higher")
+        for name, limit in MAX_FALSE_ALARMS.items()
     ))
 
 
 def report(name, df, flagged):
-    kinds = df["type"].to_numpy()
-    harmful = kinds != "benign"
-    result = {"harmful_caught": flagged[harmful].mean(), "false_alarms": flagged[~harmful].mean()}
-    for kind in ("phishing", "defacement", "malware"):
-        result[f"{kind}_caught"] = flagged[kinds == kind].mean()
-    result = {k: round(float(v), 4) for k, v in result.items()}
-    print(f"{name}: {result}")
+    """Share flagged for each kind of address in a table."""
+    result = {
+        kind: {"flagged": round(float(flagged[rows].mean()), 4), "total": len(rows)}
+        for kind, rows in df.reset_index(drop=True).groupby("type").groups.items()
+    }
+    print(f"{name}: " + ", ".join(f"{k} {v['flagged']:.2%} of {v['total']}" for k, v in result.items()), flush=True)
     return result
 
 
@@ -52,40 +53,48 @@ def main():
     parser.add_argument("--test", action="store_true", help="fit, save and score the test sets")
     args = parser.parse_args()
 
-    train, test, everyday_test = load_splits()
+    train, tests = load_splits()
     x = feature_matrix(train)
     harmful = (train["type"] != "benign").to_numpy()
-    everyday = train["everyday"].to_numpy(dtype=bool)
-    weight = np.where(everyday, EVERYDAY_WEIGHT, 1.0)
+    source = train["source"].to_numpy(dtype=str)
+    weight = train["source"].map(WEIGHTS).to_numpy(dtype=float)
     fold = train["site"].map(lambda s: bucket("fold" + s, FOLDS)).to_numpy()
-    print(f"Training: {len(train)} addresses, {harmful.sum()} harmful, {everyday.sum()} everyday", flush=True)
+    print(f"Training: {len(train)} addresses, {harmful.sum()} harmful", flush=True)
 
     scores = np.zeros(len(train))
     for k in range(FOLDS):
         held = fold == k
         model = make_model().fit(x[~held], harmful[~held], sample_weight=weight[~held])
         scores[held] = model.predict_proba(x[held])[:, 1]
-    threshold = pick_threshold(scores, harmful, everyday)
-    flagged = scores > threshold
-    print(f"Cut-off {threshold:.4f}; everyday flagged {flagged[everyday].sum()} of {everyday.sum()}")
-    validation = report("Cross-validation", train[~everyday], flagged[~everyday])
+    threshold = pick_threshold(scores, harmful, source)
+    print(f"Cut-off {threshold:.4f}")
+    validation = {
+        name: report(f"  cross-validation, {name}", train[source == name], scores[source == name] > threshold)
+        for name in WEIGHTS
+    }
+
+    # Scam styles change, so also check on phishing newer than the training data.
+    late = (train["date"] >= VALIDATE_FROM).to_numpy()
+    earlier_sites = set(train["site"][~late])
+    late_new = late & ~train["site"].isin(earlier_sites).to_numpy()
+    model = make_model().fit(x[~late], harmful[~late], sample_weight=weight[~late])
+    late_flagged = model.predict_proba(x[late_new])[:, 1] > threshold
+    validation["later_phishing"] = report(f"  phishing from {VALIDATE_FROM}, trained on earlier", train[late_new], late_flagged)
     if not args.test:
         return
 
     model = make_model().fit(x, harmful, sample_weight=weight)
     out = ROOT / "model"
-    out.mkdir(exist_ok=True)
     model.save_model(out / "url_model.json")
-    test_flagged = model.predict_proba(feature_matrix(test))[:, 1] > threshold
-    result = report(f"Unseen websites ({len(test)} addresses)", test, test_flagged)
-    alarms = model.predict_proba(feature_matrix(everyday_test))[:, 1] > threshold
-    print(f"Everyday test list: {alarms.sum()} of {len(alarms)} flagged")
-    for url in everyday_test["url"][alarms]:
-        print("  ", url)
+    results = {}
+    for name, table in tests.items():
+        flagged = model.predict_proba(feature_matrix(table))[:, 1] > threshold
+        results[name] = report(f"  test, {name}", table, flagged)
+        if name == "everyday":
+            print("\n".join("    " + url for url in table["url"][flagged]))
     (out / "metadata.json").write_text(json.dumps({
-        "threshold": threshold, "features": list(x.columns), "cross_validation": validation,
-        "unseen_websites": result,
-        "everyday_test": {"flagged": int(alarms.sum()), "total": len(alarms)},
+        "threshold": threshold, "features": list(x.columns),
+        "validation": validation, "test": results,
     }, indent=2) + "\n", encoding="utf-8")
 
 

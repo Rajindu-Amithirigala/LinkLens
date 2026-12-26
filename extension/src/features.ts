@@ -7,6 +7,9 @@ const allBrands = [...lists.brands, ...lists.wordBrands];
 const officialDomains = new Set(lists.officialDomains);
 const freeTlds = new Set(lists.freeTlds);
 const riskyTlds = new Set(lists.riskyTlds);
+const hosting = new Set(lists.hosting);
+const sharedHosts = new Set(lists.sharedHosts);
+const letterPairs: Record<string, number> = model.letterPairs;
 const secondLevel = new Set(lists.secondLevel);
 const lookalikes: Record<string, string> = { "0": "o", "1": "l", "3": "e", "5": "s", "8": "b" };
 
@@ -41,10 +44,11 @@ export function splitUrl(cleaned: string): { host: string; path: string; query: 
 
 export const isIp = (host: string) => /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(host);
 
-/** mail.google.com -> google.com, www.cmb.ac.lk -> cmb.ac.lk */
+/** mail.google.com -> google.com, www.cmb.ac.lk -> cmb.ac.lk, a.b.pages.dev -> b.pages.dev */
 export function registeredDomain(host: string): string {
   if (isIp(host)) return host;
   const parts = host.split(".");
+  if (parts.length > 2 && hosting.has(parts.slice(-2).join("."))) return parts.slice(-3).join(".");
   const hasSecondLevel =
     parts.length > 2 && parts[parts.length - 1].length === 2 && secondLevel.has(parts[parts.length - 2]);
   return parts.slice(hasSecondLevel ? -3 : -2).join(".");
@@ -53,12 +57,10 @@ export function registeredDomain(host: string): string {
 export function isOfficial(domain: string): boolean {
   if (officialDomains.has(domain)) return true;
   const [name, suffix] = partition(domain, ".");
+  if (!allBrands.includes(name) || hosting.has(suffix)) return false;
   const tld = suffix.split(".").pop()!;
-  return (
-    allBrands.includes(name) &&
-    !freeTlds.has(tld) &&
-    (["com", "net", "org"].includes(suffix) || tld.length === 2)
-  );
+  const anyCountry = lists.countryBrands.includes(name) || lists.wordBrands.includes(name);
+  return suffix === "com" || suffix === "lk" || (anyCountry && tld.length === 2 && !freeTlds.has(tld));
 }
 
 /** The brand named in a hostname that it does not own, if any. Longest name wins. */
@@ -92,8 +94,9 @@ export function typosquat(domain: string): { brand: string; score: number } {
   for (const word of new Set([name, ...name.split("-")])) {
     const plain = word.replace(/[01358]/g, (digit) => lookalikes[digit]);
     for (const brand of allBrands) {
-      if (brand.length < 5 || word === brand) continue;
+      if (brand.length < 5 || word === brand || lists.ordinaryWords.includes(word)) continue;
       if (plain === brand) return { brand, score: 1 };
+      if (brand.length < 6) continue; // one edit turns "chase" into "phase"
       const allowed = brand.length >= 9 ? 2 : 1;
       if (Math.abs(plain.length - brand.length) > allowed) continue;
       const distance = editDistance(plain, brand);
@@ -103,6 +106,30 @@ export function typosquat(domain: string): { brand: string; score: number } {
     }
   }
   return best;
+}
+
+/** Anyone can publish under these hosts, so their owner says nothing about a page. */
+export const isSharedHost = (host: string) => sharedHosts.has(host);
+
+/** The free hosting service a page is on, if any. */
+export function freeHost(host: string): string | undefined {
+  if (sharedHosts.has(host)) return host;
+  const service = partition(registeredDomain(host), ".")[1];
+  return hosting.has(service) ? service : undefined;
+}
+
+/** How common the letter pairs in a name are. Random letters score low. */
+function letterCommonness(name: string): number {
+  let total = 0;
+  let pairs = 0;
+  for (const word of name.match(/[a-z]+/g) ?? []) {
+    const text = "^" + word + "$";
+    for (let i = 0; i < text.length - 1; i++) {
+      total += letterPairs[text.slice(i, i + 2)];
+      pairs += 1;
+    }
+  }
+  return Math.floor((total / Math.max(pairs, 1)) * 1000) / 1000;
 }
 
 export function extractFeatures(rawUrl: string): Record<string, number> {
@@ -151,6 +178,12 @@ export function extractFeatures(rawUrl: string): Record<string, number> {
     has_extension: Number(lastPart.includes(".")),
     tld_length: tld.length,
     risky_tld: Number(riskyTlds.has(tld)),
+    free_hosting: Number(freeHost(host) !== undefined),
+    name_hyphens: count(name, "-"),
+    name_digits: matches(name, /[0-9]/g),
+    mixed_words: name.split("-").filter((w) => /[0-9]/.test(w) && /[a-z]/.test(w)).length,
+    longest_consonants: Math.max(...name.split(/[^b-df-hj-np-tv-z]/).map((run) => run.length)),
+    letter_commonness: letterCommonness(name),
   };
   for (const word of lists.words) features["word:" + word] = Number(lower.includes(word));
   return features;

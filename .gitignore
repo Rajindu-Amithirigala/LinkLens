@@ -7,3 +7,4 @@ models/
 *.pkl
 node_modules/
 extension/dist/
+data/recent/

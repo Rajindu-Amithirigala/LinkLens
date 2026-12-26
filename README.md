@@ -53,25 +53,33 @@ npm run build
 
 ## Test Results
 
-**It misses most recent phishing.** On 29,319 links reported by OpenPhish from 28 October to 26 December 2026, the model marked 12.9% as suspicious. With the "Be careful" rules, 14.0% got a warning.
+All results are on websites the model never saw in training.
 
-On websites from the 2021 dataset that were not in the training data, it does better:
-
-| Test | Result |
+| Harmful links | Marked suspicious |
 |---|---|
-| Everyday addresses wrongly flagged | 0 of 300 |
-| Ordinary dataset addresses wrongly flagged | 0.26% |
-| Harmful links caught | 60.3% |
-| Phishing links caught | 50.6% |
-| Defacement links caught | 62.8% |
-| Malware links caught | 74.8% |
+| Recent phishing: 10,569 links reported by OpenPhish, 1 to 26 December 2026 | 56.8% |
+| 2021 dataset: phishing | 51.6% |
+| 2021 dataset: defacement | 66.6% |
+| 2021 dataset: malware | 71.2% |
+
+| Ordinary addresses | Wrongly marked suspicious |
+|---|---|
+| Everyday addresses, many from Sri Lanka | 1 of 300 |
+| Home pages of popular sites | 0.17% of 8,012 |
+| Sites on free hosting | 3 of 336 |
+| Login and account pages, made up for real sites | 2.9% of 8,163 |
+| 2021 dataset | 0.39% |
+
+These are the model's own results. The trusted sites list described below removes some of the false alarms.
 
 ## Known Limits
 
-- It misses about seven in eight recent phishing links. No warning does not mean an address is safe.
-- It sees only the address, not the page.
-- The training data was published in 2021. Many scams now use short addresses on free hosting such as `pages.dev`, which the model does not recognise.
-- The everyday addresses were chosen by hand as well-known sites. They were not checked against a blocklist.
+- It misses about four in ten recent phishing links. No warning does not mean an address is safe.
+- It is weaker on scams with their own domain: it catches 36% of those, against 63% on free hosting.
+- It sees only the address, not the page. It cannot tell if a trusted or ordinary site has been hacked.
+- Recent phishing comes from one source, and two thirds of it uses free hosting. Other scams may look different.
+- Scam addresses change quickly, so the model needs retraining from time to time.
+- The ordinary addresses come from public lists of popular sites. They were not checked against a blocklist.
 
 ---
 
@@ -81,13 +89,14 @@ On websites from the 2021 dataset that were not in the training data, it does be
 2. It removes `http(s)://` and `www.`, then measures the features below.
 3. A small XGBoost model turns them into a risk score. The model is a 0.4 MB file inside the extension.
 4. Simple rules add clear warning signs, such as a name one letter away from a known brand.
-5. The popup shows the result and the reasons.
+5. About 1,000 established sites and `.gov.lk` addresses skip the model, because their real login pages contain the same words as fake ones. Hosting and file sharing services are never on that list.
+6. The popup shows the result and the reasons.
 
 Python is used only for training. A test checks that the TypeScript in the extension gives the same features and scores as Python on 1,000 addresses.
 
 ### Features
 
-`http(s)://` and `www.` are removed first. The 13 main features are listed below. `features.py` adds simple counts, risky domain endings and common words such as `login`.
+`http(s)://` and `www.` are removed first. The 13 main features are listed below. `features.py` adds simple counts, risky domain endings, common words such as `login`, whether the page is on free hosting, and how random the name looks.
 
 | Feature | Description |
 |---|---|
@@ -123,6 +132,7 @@ pip install -r Requirements.txt
 ### Train and test
 
 ```bash
+python fetch_recent.py   # download recent phishing links and ordinary sites as text
 python train.py          # cross-validate on the training data
 python train.py --test   # also train, save to model/ and score the test sets
 ```
@@ -137,14 +147,17 @@ npm run typecheck
 npm test
 ```
 
-Choose settings with the first command only. Tuning on the test sets would make the results above meaningless.
+The recent data is saved in `data/recent/`, which is not in this repository. Check each source's terms before sharing it. New downloads will differ from the ones used here, so results will change a little.
+
+Choose settings with `python train.py` only. Tuning on the test sets would make the results above meaningless.
 
 ### Training steps
 
 1. Repair the dataset labels, then drop duplicates and unreadable rows.
-2. Split by registered domain, so no website is in both training and test data.
-3. Use five-fold cross-validation to set the cut-off, limiting false alarms to 1% of ordinary addresses and 0.5% of everyday ones.
-4. Train on all the training data and score the test sets.
+2. Add recent phishing, popular sites, ordinary sites on free hosting, and login pages made up for safe sites.
+3. Split by website, so none is in both training and test data. Phishing first reported from 1 December 2026 is only used for testing.
+4. Use five-fold cross-validation to set the cut-off, limiting false alarms to 0.5% of everyday addresses, 1% of popular sites and dataset addresses, and 3% of login pages and free hosting.
+5. Train on all the training data and score the test sets.
 
 ---
 
@@ -153,12 +166,13 @@ Choose settings with the first command only. Tuning on the test sets would make 
 ```
 ├── features.py                        # Address cleaning and features
 ├── dataset.py                         # Label repair and split by website
+├── fetch_recent.py                    # Downloads recent phishing and ordinary sites
 ├── train.py                           # Training and testing
 ├── export_model.py                    # Exports the model for the extension
 ├── extension/                         # Chrome extension and its tests
 ├── docs/                              # Demo GIF
 ├── data/                              # Everyday addresses for training and testing
-├── model/                             # Trained model, cut-off and results
+├── model/                             # Trained model, trusted sites and results
 ├── malicious_phish.csv                # Kaggle dataset
 ├── Malicious_URL_Detection_ML.ipynb   # Original notebook
 └── Requirements.txt
@@ -200,6 +214,12 @@ The original project, a four-class ensemble, is kept in `Malicious_URL_Detection
 
 > Mandloi, S. (2021). *Malicious URLs Dataset*. Kaggle.
 > [https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset](https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset)
+
+**Recent data**
+
+- [OpenPhish public feed](https://github.com/openphish/public_feed) — phishing links
+- [Tranco](https://tranco-list.eu/) — popular sites
+- [developer-portfolios](https://github.com/emmabostian/developer-portfolios) and other public lists, named in `fetch_recent.py` — ordinary sites on free hosting
 
 **Original research and methodology**
 
