@@ -1,4 +1,4 @@
-# Phishing Checker
+# LinkLens
 
 A Chrome extension that checks the address of the page you are on, shows how suspicious it looks and explains why. Everything runs on your computer.
 
@@ -39,8 +39,8 @@ The extension can read only the tab you click it on. It sends nothing over the n
 You need Chrome 123 or later, Node.js 22.18 or later, and Git.
 
 ```bash
-git clone https://github.com/Rajindu-Amithirigala/Malicious_URL_Detection_Model.git
-cd Malicious_URL_Detection_Model/extension
+git clone https://github.com/Rajindu-Amithirigala/LinkLens.git
+cd LinkLens/extension
 npm install
 npm run build
 ```

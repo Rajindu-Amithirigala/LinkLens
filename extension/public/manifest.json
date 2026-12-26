@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Phishing checker",
+  "name": "LinkLens",
   "version": "0.1.0",
   "description": "Checks the current page's address for warning signs when you click the icon. Nothing leaves your computer.",
   "minimum_chrome_version": "123",
