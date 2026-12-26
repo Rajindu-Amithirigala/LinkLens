@@ -1,8 +1,21 @@
-# LinkLens
+<p align="center">
+  <img src="docs/logo.png" alt="" width="150">
+</p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-light.png">
+    <img src="docs/wordmark-dark.png" alt="LinkLens" width="260">
+  </picture>
+</h1>
 
-A Chrome extension that checks the address of the page you are on, shows how suspicious it looks and explains why. Everything runs on your computer.
+<p align="center">
+  A Chrome extension that checks the address of the page you are on,<br>
+  shows how suspicious it looks and explains why. Everything runs on your computer.
+</p>
 
-![Demo: the popup finds no warning signs on www.hnb.lk, says to be careful on faceb00k.com and marks paypa1-secure.tk as suspicious](docs/demo.gif)
+<p align="center">
+  <img src="docs/demo.gif" width="800" alt="Demo: the popup finds no warning signs on www.hnb.lk, says to be careful on faceb00k.com and marks paypa1-secure.tk as suspicious">
+</p>
 
 The demo shows the extension's own popup. The browser around it is drawn, and no real site was loaded.
 
@@ -170,7 +183,7 @@ Choose settings with `python train.py` only. Tuning on the test sets would make 
 ├── train.py                           # Training and testing
 ├── export_model.py                    # Exports the model for the extension
 ├── extension/                         # Chrome extension and its tests
-├── docs/                              # Demo GIF
+├── docs/                              # Logo and demo GIF
 ├── data/                              # Everyday addresses for training and testing
 ├── model/                             # Trained model, trusted sites and results
 ├── malicious_phish.csv                # Kaggle dataset

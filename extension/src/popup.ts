@@ -1,20 +1,25 @@
 import { checkUrl, type Verdict } from "./verdict.ts";
 
-const messages: Record<Verdict, { title: string; advice: string }> = {
+/** `accent` is the end of the title, shown in the colour of the result. */
+const messages: Record<Verdict, { title: string; accent: string; advice: string }> = {
   suspicious: {
-    title: "Suspicious",
+    title: "",
+    accent: "Suspicious",
     advice: "Don’t enter passwords or card details here.",
   },
   careful: {
-    title: "Be careful",
+    title: "Be ",
+    accent: "careful",
     advice: "Make sure it’s the site you meant to visit.",
   },
   "no-warning": {
-    title: "No warning signs found",
+    title: "No warning signs ",
+    accent: "found",
     advice: "Nothing in this address stands out. Still check the page before you enter personal details.",
   },
   unsupported: {
-    title: "Can’t check this page",
+    title: "Can’t check ",
+    accent: "this page",
     advice: "Only public web pages can be checked, not browser pages, files or your own network.",
   },
 };
@@ -25,7 +30,9 @@ async function main() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const { verdict, reasons } = checkUrl(tab?.url);
   document.body.dataset.verdict = verdict;
-  element("title").textContent = messages[verdict].title;
+  const accent = document.createElement("span");
+  accent.textContent = messages[verdict].accent;
+  element("title").replaceChildren(messages[verdict].title, accent);
   element("advice").textContent = messages[verdict].advice;
   element("reasons").replaceChildren(
     ...reasons.map((reason) => {
