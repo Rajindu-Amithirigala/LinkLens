@@ -71,6 +71,8 @@ Results on websites that were not in the training data:
 ├── features.py                        # Address cleaning and features
 ├── dataset.py                         # Label repair and split by website
 ├── train.py                           # Training and testing
+├── export_model.py                    # Exports the model for the extension
+├── extension/                         # TypeScript scoring code and tests
 ├── data/                              # Everyday addresses for training and testing
 ├── model/                             # Trained model, cut-off and results
 ├── malicious_phish.csv                # Kaggle dataset
@@ -105,6 +107,16 @@ pip install -r Requirements.txt
 ```bash
 python train.py          # cross-validate on the training data
 python train.py --test   # also train, save to model/ and score the test sets
+```
+
+After retraining, export the model and check that TypeScript gives the same scores as Python (needs Node.js 22.18 or later):
+
+```bash
+python export_model.py
+cd extension
+npm install
+npm run typecheck
+npm test
 ```
 
 Choose settings with the first command only. Tuning on the test sets would make the results above meaningless.
