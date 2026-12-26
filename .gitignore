@@ -6,3 +6,4 @@ __pycache__/
 models/
 *.pkl
 node_modules/
+extension/dist/

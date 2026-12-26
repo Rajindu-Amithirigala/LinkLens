@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing checker",
+  "version": "0.1.0",
+  "description": "Checks the current page's address for warning signs when you click the icon. Nothing leaves your computer.",
+  "minimum_chrome_version": "123",
+  "permissions": ["activeTab"],
+  "action": {
+    "default_title": "Check this page's address",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

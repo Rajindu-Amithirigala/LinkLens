@@ -1,6 +1,6 @@
 # Malicious URL Detection
 
-A small machine learning model that scores how suspicious a web address looks, using only the text of the address. It is being built into a Chrome extension.
+A small machine learning model that scores how suspicious a web address looks, using only the text of the address. It runs inside a Chrome extension that checks the current page when you click it.
 
 The original project, a four-class ensemble, is kept in `Malicious_URL_Detection_ML.ipynb`. Its scores are not reliable, for the reasons under [Dataset](#dataset).
 
@@ -72,7 +72,7 @@ Results on websites that were not in the training data:
 ├── dataset.py                         # Label repair and split by website
 ├── train.py                           # Training and testing
 ├── export_model.py                    # Exports the model for the extension
-├── extension/                         # TypeScript scoring code and tests
+├── extension/                         # Chrome extension and its tests
 ├── data/                              # Everyday addresses for training and testing
 ├── model/                             # Trained model, cut-off and results
 ├── malicious_phish.csv                # Kaggle dataset
@@ -101,6 +101,30 @@ env\Scripts\activate           # Windows
 ```bash
 pip install -r Requirements.txt
 ```
+
+## Chrome Extension
+
+Needs Chrome 123 or later and Node.js 22.18 or later.
+
+```bash
+cd extension
+npm install
+npm run build
+```
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `extension/dist` folder.
+3. Open a web page and click the extension's icon.
+
+| Result | Meaning |
+|---|---|
+| Suspicious | The model's score is above the cut-off |
+| Be careful | The score is lower, but the address imitates a known brand or is a raw IP address |
+| No warning signs found | Neither applies. This does not mean the page is safe |
+
+The extension can read only the tab you click it on. It sends nothing over the network and stores no history.
+
+---
 
 ## Usage
 
