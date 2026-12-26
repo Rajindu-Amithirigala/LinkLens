@@ -1,5 +1,5 @@
 {
-  "threshold": 0.8867850303649902,
+  "threshold": 0.8166662454605103,
   "features": [
     "url_length",
     "has_ip",
@@ -34,6 +34,12 @@
     "has_extension",
     "tld_length",
     "risky_tld",
+    "free_hosting",
+    "name_hyphens",
+    "name_digits",
+    "mixed_words",
+    "longest_consonants",
+    "letter_commonness",
     "word:login",
     "word:signin",
     "word:verif",
@@ -74,24 +80,130 @@
     "word:invoice",
     "word:doc",
     "word:.asp",
-    "word:bin"
+    "word:bin",
+    "word:appeal",
+    "word:profile",
+    "word:help",
+    "word:form",
+    "word:submit",
+    "word:contact",
+    "word:center",
+    "word:request",
+    "word:track",
+    "word:auth",
+    "word:business",
+    "word:clone",
+    "word:reward",
+    "word:gift",
+    "word:wallet",
+    "word:claim",
+    "word:community",
+    "word:game"
   ],
-  "cross_validation": {
-    "harmful_caught": 0.602,
-    "false_alarms": 0.0036,
-    "phishing_caught": 0.521,
-    "defacement_caught": 0.6293,
-    "malware_caught": 0.8224
+  "validation": {
+    "kaggle": {
+      "benign": {
+        "flagged": 0.0065,
+        "total": 321108
+      },
+      "defacement": {
+        "flagged": 0.6494,
+        "total": 75465
+      },
+      "malware": {
+        "flagged": 0.8554,
+        "total": 15770
+      },
+      "phishing": {
+        "flagged": 0.5449,
+        "total": 67960
+      }
+    },
+    "everyday": {
+      "benign": {
+        "flagged": 0.0049,
+        "total": 1027
+      }
+    },
+    "recent": {
+      "phishing": {
+        "flagged": 0.7338,
+        "total": 17339
+      }
+    },
+    "top_sites": {
+      "benign": {
+        "flagged": 0.0023,
+        "total": 31971
+      }
+    },
+    "hosted": {
+      "benign": {
+        "flagged": 0.0195,
+        "total": 1281
+      }
+    },
+    "account_pages": {
+      "benign": {
+        "flagged": 0.0007,
+        "total": 8820
+      }
+    },
+    "later_phishing": {
+      "phishing": {
+        "flagged": 0.7301,
+        "total": 5365
+      }
+    }
   },
-  "unseen_websites": {
-    "harmful_caught": 0.6029,
-    "false_alarms": 0.0026,
-    "phishing_caught": 0.5056,
-    "defacement_caught": 0.6278,
-    "malware_caught": 0.7479
-  },
-  "everyday_test": {
-    "flagged": 0,
-    "total": 300
+  "test": {
+    "kaggle": {
+      "benign": {
+        "flagged": 0.0039,
+        "total": 106386
+      },
+      "defacement": {
+        "flagged": 0.6655,
+        "total": 19321
+      },
+      "malware": {
+        "flagged": 0.7124,
+        "total": 7821
+      },
+      "phishing": {
+        "flagged": 0.5156,
+        "total": 16902
+      }
+    },
+    "top_sites": {
+      "benign": {
+        "flagged": 0.0017,
+        "total": 8012
+      }
+    },
+    "hosted": {
+      "benign": {
+        "flagged": 0.0089,
+        "total": 336
+      }
+    },
+    "everyday": {
+      "benign": {
+        "flagged": 0.0033,
+        "total": 300
+      }
+    },
+    "account_pages": {
+      "benign": {
+        "flagged": 0.0293,
+        "total": 8163
+      }
+    },
+    "recent": {
+      "phishing": {
+        "flagged": 0.5684,
+        "total": 10569
+      }
+    }
   }
 }

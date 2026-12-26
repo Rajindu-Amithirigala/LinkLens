@@ -24,6 +24,8 @@ EDGE_CASES = [
     "http://192.168.1.1/", "http://localhost:3000/test", "https://google.com@evil.tk/x",
     "HTTPS://WWW.Example.COM/Path/File.PHP?ID=1&x=%20y", "https://example.com/a//b///",
     "https://example.com?next=http://www.other.com/", "https://xn--80ak6aa92e.com/",
+    "https://roblox.com/home", "https://www.roblox.ly/users/1/profile", "https://roblox.pages.dev/",
+    "https://a.b.pages.dev/", "https://pages.dev/", "https://sites.google.com/view/abc", "https://xkqz7-9vtr.vercel.app/",
     "https://user:pass@example.com:8443/~me/?a==b&&c", "https://example.com./index.html",
 ]
 
@@ -42,7 +44,10 @@ def compact_trees(booster_json):
 
 
 def sample_urls(count):
-    """Edge cases, every everyday test address, then an even mix of dataset types."""
+    """Edge cases, every everyday test address, then an even mix of dataset types.
+
+    Recent links are left out because the file is committed.
+    """
     everyday = pd.read_csv(ROOT / "data/everyday_test.csv")["url"].tolist()
     kaggle = load_kaggle()
     kaggle = kaggle[kaggle["url"].str.fullmatch(r"[\x21-\x7e]+")]
@@ -86,7 +91,13 @@ def main():
             "riskyTlds": sorted(features.RISKY_TLDS),
             "secondLevel": sorted(features.SECOND_LEVEL),
             "words": features.WORDS,
+            "countryBrands": features.COUNTRY_BRANDS,
+            "ordinaryWords": sorted(features.ORDINARY_WORDS),
+            "hosting": sorted(features.HOSTING),
+            "sharedHosts": sorted(features.SHARED_HOSTS),
         },
+        "trustedSites": json.loads((ROOT / "model/trusted_sites.json").read_text(encoding="utf-8")),
+        "letterPairs": features.LETTER_PAIRS,
         "trees": compact_trees(booster_json),
     })
 
