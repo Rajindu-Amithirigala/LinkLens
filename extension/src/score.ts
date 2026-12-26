@@ -14,8 +14,8 @@ export interface UrlScore {
   features: Record<string, number>;
 }
 
-export function scoreUrl(url: string): UrlScore {
-  const features = extractFeatures(url);
+/** The model's raw output for a set of features. Higher is more suspicious. */
+export function marginFor(features: Record<string, number>): number {
   const values = model.features.map((name) => f32(features[name]));
   let margin = baseMargin;
   for (const tree of model.trees) {
@@ -26,6 +26,12 @@ export function scoreUrl(url: string): UrlScore {
     }
     margin = f32(margin + f32(tree.value[node]));
   }
+  return margin;
+}
+
+export function scoreUrl(url: string): UrlScore {
+  const features = extractFeatures(url);
+  const margin = marginFor(features);
   const score = 1 / (1 + Math.exp(-margin));
   return { score, flagged: score > threshold, features };
 }

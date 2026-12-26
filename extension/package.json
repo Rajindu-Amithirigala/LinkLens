@@ -7,11 +7,14 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "node build.js",
     "typecheck": "tsc",
-    "test": "node --test test/parity.test.ts"
+    "test": "node --test \"test/*.test.ts\""
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   }
 }

@@ -61,11 +61,13 @@ export function isOfficial(domain: string): boolean {
   );
 }
 
-/** 1 if a brand name is used in a hostname that the brand does not own. */
-export function brandCopying(host: string): number {
-  if (isOfficial(registeredDomain(host))) return 0;
+/** The brand named in a hostname that it does not own, if any. Longest name wins. */
+export function copiedBrand(host: string): string | undefined {
+  if (isOfficial(registeredDomain(host))) return undefined;
   const words = host.split(/[.-]/);
-  return Number(lists.brands.some((b) => host.includes(b)) || lists.wordBrands.some((b) => words.includes(b)));
+  return [...lists.brands.filter((b) => host.includes(b)), ...lists.wordBrands.filter((b) => words.includes(b))].sort(
+    (a, b) => b.length - a.length,
+  )[0];
 }
 
 function editDistance(a: string, b: string): number {
@@ -82,20 +84,22 @@ function editDistance(a: string, b: string): number {
   return row[b.length];
 }
 
-/** How close the registered name is to a brand it is not, or 0. */
-export function typosquatScore(domain: string): number {
+/** The brand the registered name nearly spells, with a closeness score up to 1. */
+export function typosquat(domain: string): { brand: string; score: number } {
   const name = domain.split(".")[0];
-  if (allBrands.includes(name) || isOfficial(domain)) return 0;
-  let best = 0;
+  if (allBrands.includes(name) || isOfficial(domain)) return { brand: "", score: 0 };
+  let best = { brand: "", score: 0 };
   for (const word of new Set([name, ...name.split("-")])) {
     const plain = word.replace(/[01358]/g, (digit) => lookalikes[digit]);
     for (const brand of allBrands) {
       if (brand.length < 5 || word === brand) continue;
-      if (plain === brand) return 1;
+      if (plain === brand) return { brand, score: 1 };
       const allowed = brand.length >= 9 ? 2 : 1;
       if (Math.abs(plain.length - brand.length) > allowed) continue;
       const distance = editDistance(plain, brand);
-      if (distance <= allowed) best = Math.max(best, 1 - distance / Math.max(plain.length, brand.length));
+      if (distance > allowed) continue;
+      const score = 1 - distance / Math.max(plain.length, brand.length);
+      if (score > best.score) best = { brand, score };
     }
   }
   return best;
@@ -125,8 +129,8 @@ export function extractFeatures(rawUrl: string): Record<string, number> {
     domain_length: host.length,
     subdomain_count: ip ? 0 : count(host, ".") - count(domain, "."),
     file_extensions: Number(endsWithAny(pathLower, lists.susExtensions)),
-    brand_copying: brandCopying(host),
-    typosquat_score: typosquatScore(domain),
+    brand_copying: Number(copiedBrand(host) !== undefined),
+    typosquat_score: typosquat(domain).score,
     host_hyphens: count(host, "-"),
     name_length: name.length,
     percent_count: count(url, "%"),
