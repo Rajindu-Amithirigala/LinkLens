@@ -53,7 +53,9 @@ npm run build
 
 ## Test Results
 
-Results on websites that were not in the training data:
+**It misses most recent phishing.** On 29,319 links reported by OpenPhish from 28 October to 26 December 2026, the model marked 12.9% as suspicious. With the "Be careful" rules, 14.0% got a warning.
+
+On websites from the 2021 dataset that were not in the training data, it does better:
 
 | Test | Result |
 |---|---|
@@ -66,9 +68,9 @@ Results on websites that were not in the training data:
 
 ## Known Limits
 
-- It misses about four in ten harmful links and half of phishing links. No warning does not mean an address is safe.
+- It misses about seven in eight recent phishing links. No warning does not mean an address is safe.
 - It sees only the address, not the page.
-- The dataset was published in 2021, so results on current scams are unknown.
+- The training data was published in 2021. Many scams now use short addresses on free hosting such as `pages.dev`, which the model does not recognise.
 - The everyday addresses were chosen by hand as well-known sites. They were not checked against a blocklist.
 
 ---
