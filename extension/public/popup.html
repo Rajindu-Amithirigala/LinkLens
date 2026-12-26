@@ -7,26 +7,44 @@
     <script type="module" src="popup.js"></script>
   </head>
   <body>
-    <header>
-      <img src="icons/48.png" alt="" width="24" height="24" />
-      LinkLens
-    </header>
+    <header><img src="wordmark.png" alt="LinkLens" height="17" /></header>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 360 112">
+        <defs>
+          <g id="lines">
+            <path d="M150 40H112L92 22H0" />
+            <path d="M150 56H74L58 70H0" />
+            <path d="M150 72H122L100 94H0" />
+            <path d="M210 40H248L268 22H360" />
+            <path d="M210 56H286L302 70H360" />
+            <path d="M210 72H238L260 94H360" />
+          </g>
+        </defs>
+        <use href="#lines" class="wire" />
+        <use href="#lines" class="pulse" />
+        <g class="nodes">
+          <circle cx="66" cy="22" r="4" />
+          <circle cx="34" cy="70" r="4" />
+          <circle cx="78" cy="94" r="4" />
+          <circle cx="294" cy="22" r="4" />
+          <circle cx="326" cy="70" r="4" />
+          <circle cx="282" cy="94" r="4" />
+        </g>
+      </svg>
+      <img src="icons/128.png" alt="" />
+      <svg class="badge" viewBox="0 0 24 24">
+        <path class="for-suspicious" d="M7 7l10 10M17 7L7 17" />
+        <path class="for-careful" d="M12 5.5v8M12 18v.1" />
+        <path class="for-no-warning" d="M6.5 12.5l3.5 3.5 7.5-8" />
+        <path class="for-unsupported" d="M7 12h10" />
+      </svg>
+    </div>
     <main role="status">
-      <div class="verdict">
-        <svg class="badge" viewBox="0 0 24 24" aria-hidden="true">
-          <path class="for-suspicious" d="M7 7l10 10M17 7L7 17" />
-          <path class="for-careful" d="M12 6v7.5M12 17.5v.1" />
-          <path class="for-no-warning" d="M6.5 12.5l3.5 3.5 7.5-8" />
-          <path class="for-unsupported" d="M7 12h10" />
-        </svg>
-        <div>
-          <h1 id="title">Checking…</h1>
-          <p id="host"></p>
-        </div>
-      </div>
+      <h1 id="title">Checking…</h1>
+      <p id="host"></p>
       <ul id="reasons"></ul>
       <p id="advice"></p>
     </main>
-    <footer>Checks the address only, on this computer. It can miss harmful pages.</footer>
+    <footer>Checks only the address. It can miss harmful pages.</footer>
   </body>
 </html>
